@@ -4,6 +4,10 @@ Notable changes are recorded here. Work under **Unreleased** has not been publis
 
 ## [Unreleased]
 
+### Added
+
+- Added a **Virtual desktop** starter (template library and welcome questionnaire) that builds a GNOME desktop OS image, not a complete VDI deployment. RHEL 9 generates an X11 (Xorg) session with a local GDM `WaylandEnable=false` file; RHEL 10 generates a Wayland-only session because RHEL 10 drops the Xorg server session. The selected release and image destination host are retained; reload the starter after changing RHEL version. Package names were checked only against public CentOS Stream 9/10 AppStream listings, not entitled RHEL repositories; RHEL builds, boots and graphical sessions have **not** been validated.
+
 ## [0.6.0] - 2026-11-12
 
 This release refines the workbench and its generated sources, not the validation status of RHEL images. Real OS builds and boot/session testing remain outstanding.

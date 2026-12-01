@@ -304,7 +304,7 @@ test('guided views, provider controls and templates remain keyboard reachable', 
       }
     } else await audit(page);
   }
-  await expect(page.locator('.template-card')).toHaveCount(6);
+  await expect(page.locator('.template-card')).toHaveCount(7);
   if (testInfo.project.name.startsWith('mobile')) {
     expect(await page.locator('.template-grid').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(1);
   }

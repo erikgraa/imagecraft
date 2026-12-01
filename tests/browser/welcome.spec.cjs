@@ -37,8 +37,8 @@ for (const review of [false, true]) {
 }
 
 test('illustrated answers preselect RHEL 10 while allowing an explicit RHEL 9 choice', async ({ page }) => {
-  await expect(page.locator('.welcome-visual svg')).toHaveCount(4);
-  await expect(page.locator('.welcome-badge')).toHaveText(['Web server', 'Podman', 'Toolkit', 'Minimal']);
+  await expect(page.locator('.welcome-visual svg')).toHaveCount(5);
+  await expect(page.locator('.welcome-badge')).toHaveText(['Web server', 'Podman', 'Toolkit', 'Desktop', 'Minimal']);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await answer(page, 'Run containers');
   await expect(page.locator('#welcome-description')).toContainText('RHEL 10 is recommended for new images.');
@@ -161,4 +161,17 @@ test('default starter creates an OCI-only RHEL 10 recipe without entering disk s
   await expect(page.locator('#build-install')).toBeVisible();
   await page.getByRole('button', { name: 'Use an existing bootc host instead', exact: true }).click();
   await expect(page.locator('#build-maintain')).toBeVisible();
+});
+
+test('desktop answer creates an X11 virtual desktop recipe on RHEL 9', async ({ page }) => {
+  await answer(page, 'Build a desktop image');
+  await answer(page, 'RHEL 9');
+  await answer(page, 'OCI image only');
+  await expect(page.locator('#welcome-summary')).toContainText('Virtual desktop');
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: 'Create my recipe' }).click();
+  await expect(page.locator('#recipe-title')).toHaveText('virtual-desktop.recipe');
+  await expect(page.locator('#code')).toContainText('xorg-x11-server-Xorg');
+  await expect(page.locator('#code')).toContainText('/etc/gdm/custom.conf');
+  await expect(page.locator('#download')).toBeEnabled();
 });

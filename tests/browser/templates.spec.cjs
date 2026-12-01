@@ -28,9 +28,9 @@ test('versioned engine avoids stale API failures and all templates respect repla
   await page.goto('/?view=templates');
   await expect(page.locator('#view-templates')).toBeVisible();
   await expect(page.locator('script[src^="./recipe-engine.js"]')).toHaveAttribute('src', /\?v=[a-f0-9]{12}$/);
-  await expect(page.locator('[data-template]')).toHaveCount(6);
-  const definitions = await page.evaluate(() => templates.map(t => ({ id: t.id, name: t.name, recipe: t.recipe, count: t.rows.length, files: t.files || {} })));
-  expect(definitions).toHaveLength(6);
+  await expect(page.locator('[data-template]')).toHaveCount(7);
+  const definitions = await page.evaluate(() => templates.map(t => { const selected = templateFor(t, recipe.version); return { id: t.id, name: t.name, recipe: t.recipe, count: selected.rows.length, files: selected.files }; }));
+  expect(definitions).toHaveLength(7);
 
   page.once('dialog', dialog => dialog.accept());
   await page.getByRole('button', { name: 'Use template: Local service unit', exact: true }).click();
@@ -62,3 +62,26 @@ test('versioned engine avoids stale API failures and all templates respect repla
   expect(staleRequests).toBe(0);
   expect(errors).toEqual([]);
 });
+
+for (const [version, present, absent] of [
+  ['9', ['gnome-session-xsession', 'xorg-x11-server-Xorg', 'COPY --chmod=0644 ["files/gdm-custom.conf","/etc/gdm/custom.conf"]'], ['gnome-session-wayland-session']],
+  ['10', ['gnome-session-wayland-session', 'ptyxis'], ['xorg-x11-server-Xorg', 'gdm-custom.conf']]
+]) {
+  test(`virtual desktop starter keeps RHEL ${version}, the destination host and exports its release-specific session`, async ({ page }) => {
+    await page.goto('/?view=compose');
+    await page.locator(`[data-version="${version}"]`).click();
+    await page.locator('#registry').fill('registry.example.com/team/desktop:1');
+    await openTemplates(page);
+    page.once('dialog', dialog => dialog.accept());
+    await page.getByRole('button', { name: 'Use template: Virtual desktop', exact: true }).click();
+    await expect(page.locator('#view-compose')).toBeVisible();
+    await expect(page.locator(`[data-version="${version}"]`)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#registry')).toHaveValue('registry.example.com/acme/vdi:latest');
+    await expect(page.locator('#code')).toContainText(`registry.redhat.io/rhel${version}/rhel-bootc`);
+    for (const text of [...present, 'RUN systemctl enable gdm', 'RUN systemctl set-default graphical.target']) await expect(page.locator('#code')).toContainText(text);
+    for (const text of absent) await expect(page.locator('#code')).not.toContainText(text);
+    expect(await page.evaluate(() => RecipeEngine.errors(recipe))).toEqual([]);
+    expect(await page.evaluate(() => RecipeEngine.portableImport(RecipeEngine.portableExport(recipe)).rows.length)).toBe(version === '9' ? 4 : 3);
+    await expect(page.locator('#download')).toBeEnabled();
+  });
+}
