@@ -22,7 +22,7 @@ Imagecraft is an independent recipe workbench. Version **0.5.0** is its first nu
 - [x] `LABEL`, `ARG`, `ENV`, and `WORKDIR` steps, with validation and per-stage ordering.
 - [x] Optional reviewed base-image digest pins, with explicit manual replacement and no registry access.
 - [x] Named builder stages and artifact `COPY` from earlier builders into later stages or the final OS.
-- [x] Six illustrative starter recipes with compatibility notes.
+- [x] Seven illustrative starter recipes with compatibility notes, including a release-aware virtual desktop image starter (RHEL 9 X11, RHEL 10 Wayland).
 - [x] Optional local review hints for recipe mistakes; these do not check package availability or execute builds.
 - [x] Expanded guidance on credentials, file permissions, persistent state, SELinux, builder compatibility, protected runners, and safe updates/rollback.
 - [x] QCOW2/raw/vSphere VMDK command/config wizard, plus separate OCI, disk-signature and bootc trust guidance.
@@ -31,7 +31,7 @@ Imagecraft is an independent recipe workbench. Version **0.5.0** is its first nu
 
 ## Next to explore
 
-- [ ] Validate starter recipes with real RHEL builds and boot tests.
+- [ ] Validate starter recipes with real RHEL builds and boot tests, including graphical login and session type for the virtual desktop starter.
 - [ ] Test generated workflows on each supported provider with entitled runners.
 - [ ] Manual screen-reader testing and real user feedback; automated checks are not a substitute.
 - [ ] Choose and document a license before promising reuse rights.

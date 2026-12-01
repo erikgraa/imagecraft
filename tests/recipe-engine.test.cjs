@@ -276,14 +276,38 @@ test('ustar handles nested long paths, arbitrary binary bytes, empty files and r
 test('all illustrative templates generate complete valid recipes with compatibility notes', () => {
  const html = fs.readFileSync(require.resolve('../public/index.html'), 'utf8');
  const source = html.slice(html.indexOf('const templates=['), html.indexOf('\nfunction applyTemplate'));
- const templates = vm.runInNewContext(source + ';templates', { RecipeEngine: E, TextEncoder });
- assert.equal(templates.length, 6);
+ const { templates, templateFor } = vm.runInNewContext(source + ';({ templates, templateFor })', { RecipeEngine: E, TextEncoder });
+ assert.equal(templates.length, 7);
  for (const template of templates) {
-  const value = recipe(template.rows.map((row, i) => ({ ...row, id: 'r' + i })), { files: template.files || {} });
-  assert.deepEqual(E.errors(value), [], template.id);
   assert.match(template.description, /RHEL 9\/10/);
   assert.match(template.description, /illustrative/i);
-  assert.ok(E.portableExport(value));
+  for (const version of ['9', '10']) {
+   const selected = templateFor(template, version);
+   const value = recipe(selected.rows.map((row, i) => ({ ...row, id: 'r' + i })), { version, files: selected.files });
+   assert.deepEqual(E.errors(value), [], template.id + ' RHEL ' + version);
+   assert.ok(E.portableExport(value));
+  }
+ }
+});
+
+test('virtual desktop starter uses X11 on RHEL 9 and Wayland only on RHEL 10', () => {
+ const html = fs.readFileSync(require.resolve('../public/index.html'), 'utf8');
+ const source = html.slice(html.indexOf('const templates=['), html.indexOf('\nfunction applyTemplate'));
+ const { templates, templateFor } = vm.runInNewContext(source + ';({ templates, templateFor })', { RecipeEngine: E, TextEncoder });
+ const vdi = templates.find(template => template.id === 'vdi');
+ const build = version => { const selected = templateFor(vdi, version); return { selected, text: E.containerfile(recipe(selected.rows.map((row, i) => ({ ...row, id: 'r' + i })), { version, files: selected.files })) }; };
+ const rhel9 = build('9'), rhel10 = build('10');
+ assert.match(rhel9.text, /FROM registry\.redhat\.io\/rhel9\/rhel-bootc/);
+ assert.match(rhel9.text, /gnome-session-xsession xorg-x11-server-Xorg/);
+ assert.match(rhel9.text, /COPY --chmod=0644 \["files\/gdm-custom\.conf","\/etc\/gdm\/custom\.conf"\]/);
+ assert.match(Buffer.from(rhel9.selected.files['files/gdm-custom.conf'], 'base64').toString(), /^\[daemon\]\nWaylandEnable=false$/m);
+ assert.match(rhel10.text, /FROM registry\.redhat\.io\/rhel10\/rhel-bootc/);
+ assert.match(rhel10.text, /gnome-session-wayland-session/);
+ assert.doesNotMatch(rhel10.text, /xorg-x11-server-Xorg|xsession|WaylandEnable/);
+ assert.equal(Object.keys(rhel10.selected.files).length, 0);
+ for (const { text } of [rhel9, rhel10]) {
+  assert.match(text, /RUN systemctl enable gdm/);
+  assert.match(text, /RUN systemctl set-default graphical\.target/);
  }
 });
 
